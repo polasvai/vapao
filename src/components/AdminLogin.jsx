@@ -63,7 +63,7 @@ export function AdminLogin({ lang, onSuccess, onCancel }) {
                 autoComplete="username"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="admin@vapao.vercel.app"
+                placeholder="Email"
                 className="w-full pl-10 pr-4 py-3 rounded-2xl border border-brand-secondary/35 bg-brand-cream/40 text-sm text-brand-dark focus:outline-none focus:border-brand-primary"
               />
             </div>

@@ -30,8 +30,8 @@ export function CartScreen({
 
   const [deliverySlot, setDeliverySlot] = useState('instant');
   const [paymentMethod, setPaymentMethod] = useState('bkash');
-  const [customerName, setCustomerName] = useState('পলাশ আহমেদ (Polas)');
-  const [customerPhone, setCustomerPhone] = useState(selectedAddress?.phone || '+880 1711-223344');
+  const [customerName, setCustomerName] = useState('');
+  const [customerPhone, setCustomerPhone] = useState('');
   const [promoInput, setPromoInput] = useState('');
   const [appliedPromo, setAppliedPromo] = useState(null);
   const [promoError, setPromoError] = useState('');
@@ -249,6 +249,7 @@ export function CartScreen({
                   required
                   value={customerName}
                   onChange={(e) => setCustomerName(e.target.value)}
+                  placeholder={lang === 'bn' ? 'আপনার নাম লিখুন' : 'Enter your full name'}
                   className="w-full px-3 py-2.5 rounded-xl border border-brand-secondary/30 text-sm focus:outline-none focus:border-brand-primary"
                 />
               </div>
@@ -261,6 +262,7 @@ export function CartScreen({
                   required
                   value={customerPhone}
                   onChange={(e) => setCustomerPhone(e.target.value)}
+                  placeholder={lang === 'bn' ? '০১XXXXXXXXX' : '+880 1XXXXXXXXX'}
                   className="w-full px-3 py-2.5 rounded-xl border border-brand-secondary/30 text-sm focus:outline-none focus:border-brand-primary"
                 />
               </div>
