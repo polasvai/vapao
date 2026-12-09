@@ -1,6 +1,24 @@
 import { fallbackApi } from '../data/fallbackData';
 
 const API_BASE = '/api';
+const ADMIN_TOKEN_KEY = 'vapao_admin_token';
+
+export function getAdminToken() {
+  try {
+    return localStorage.getItem(ADMIN_TOKEN_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+export function setAdminToken(token) {
+  try {
+    if (token) localStorage.setItem(ADMIN_TOKEN_KEY, token);
+    else localStorage.removeItem(ADMIN_TOKEN_KEY);
+  } catch {
+    // ignore storage errors
+  }
+}
 
 async function request(path, options = {}, fallbackFn) {
   try {
@@ -10,13 +28,15 @@ async function request(path, options = {}, fallbackFn) {
     });
     const contentType = res.headers.get('content-type') || '';
     if (!contentType.includes('application/json')) {
-      // Static-only hosting (e.g. v0 preview without serverless backend)
       if (fallbackFn) return fallbackFn();
       throw new Error('Backend API unavailable');
     }
     const data = await res.json();
     if (!res.ok) {
-      throw new Error(data.error || data.message_en || 'Request failed');
+      const err = new Error(data.message_en || data.error || 'Request failed');
+      err.status = res.status;
+      err.message_bn = data.message_bn;
+      throw err;
     }
     return data;
   } catch (err) {
@@ -25,6 +45,11 @@ async function request(path, options = {}, fallbackFn) {
     }
     throw err;
   }
+}
+
+function adminHeaders() {
+  const token = getAdminToken();
+  return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
 export const api = {
@@ -49,16 +74,40 @@ export const api = {
       { method: 'POST', body: JSON.stringify(payload) },
       () => fallbackApi.createOrder(payload)
     ),
+  adminLogin: async (email, password) => {
+    const res = await request(
+      '/admin/login',
+      { method: 'POST', body: JSON.stringify({ email, password }) },
+      () => fallbackApi.adminLogin(email, password)
+    );
+    setAdminToken(res.token);
+    return res;
+  },
+  adminVerify: async () => {
+    const token = getAdminToken();
+    if (!token) return { authenticated: false };
+    try {
+      return await request('/admin/me', { headers: adminHeaders() }, () => ({
+        authenticated: token === 'v0-fallback-admin-token',
+      }));
+    } catch {
+      setAdminToken('');
+      return { authenticated: false };
+    }
+  },
+  adminLogout: () => {
+    setAdminToken('');
+  },
   updateOrderStatus: (orderId, status) =>
     request(
       `/admin/orders/${orderId}/status`,
-      { method: 'PATCH', body: JSON.stringify({ status }) },
+      { method: 'PATCH', headers: adminHeaders(), body: JSON.stringify({ status }) },
       () => fallbackApi.updateOrderStatus(orderId, status)
     ),
   updateVariantStock: (variantId, stock_qty) =>
     request(
       `/admin/variants/${variantId}/stock`,
-      { method: 'PATCH', body: JSON.stringify({ stock_qty }) },
+      { method: 'PATCH', headers: adminHeaders(), body: JSON.stringify({ stock_qty }) },
       () => fallbackApi.updateVariantStock(variantId, stock_qty)
     ),
 };

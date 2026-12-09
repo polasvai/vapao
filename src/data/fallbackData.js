@@ -252,6 +252,12 @@ function saveState(state) {
 }
 
 export const fallbackApi = {
+  adminLogin(email, password) {
+    if (String(email || '').trim().toLowerCase() !== 'admin@vapao.vercel.app' || password !== 'Admin@123') {
+      throw new Error('Invalid User ID or Password');
+    }
+    return { token: 'v0-fallback-admin-token', user: { email: 'admin@vapao.vercel.app' } };
+  },
   getProducts() {
     const s = loadState();
     return { products: s.products, addons: s.addons };

@@ -1,8 +1,52 @@
 import express from 'express';
 import cors from 'cors';
+import crypto from 'node:crypto';
 import { db, initDb } from './db.js';
 
 initDb();
+
+const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || 'admin@vapao.vercel.app').toLowerCase();
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'Admin@123';
+const ADMIN_SECRET = process.env.ADMIN_SECRET || 'vapao-winter-bhapa-secret-2026';
+
+function signAdminToken(email) {
+  const payload = Buffer.from(
+    JSON.stringify({ email, exp: Date.now() + 1000 * 60 * 60 * 24 * 7 })
+  ).toString('base64url');
+  const sig = crypto.createHmac('sha256', ADMIN_SECRET).update(payload).digest('base64url');
+  return `${payload}.${sig}`;
+}
+
+function verifyAdminToken(token) {
+  if (!token || typeof token !== 'string' || !token.includes('.')) return null;
+  const [payload, sig] = token.split('.');
+  const expectedSig = crypto.createHmac('sha256', ADMIN_SECRET).update(payload).digest('base64url');
+  const sigBuf = Buffer.from(sig);
+  const expBuf = Buffer.from(expectedSig);
+  if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) return null;
+  try {
+    const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    if (!data.email || data.exp < Date.now()) return null;
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+function requireAdmin(req, res, next) {
+  const auth = req.headers.authorization || '';
+  const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
+  const user = verifyAdminToken(token);
+  if (!user) {
+    return res.status(401).json({
+      error: 'Unauthorized',
+      message_bn: 'অ্যাডমিন লগইন প্রয়োজন',
+      message_en: 'Admin authentication required',
+    });
+  }
+  req.adminUser = user;
+  next();
+}
 
 export const app = express();
 app.use(cors());
@@ -260,8 +304,27 @@ app.post('/api/orders', (req, res) => {
   }
 });
 
+// Admin Login
+app.post('/api/admin/login', (req, res) => {
+  const email = String(req.body?.email || '').trim().toLowerCase();
+  const password = String(req.body?.password || '');
+  if (email !== ADMIN_EMAIL || password !== ADMIN_PASSWORD) {
+    return res.status(401).json({
+      error: 'Invalid credentials',
+      message_bn: 'ভুল ইউজার আইডি বা পাসওয়ার্ড',
+      message_en: 'Invalid User ID or Password',
+    });
+  }
+  const token = signAdminToken(email);
+  res.json({ token, user: { email } });
+});
+
+app.get('/api/admin/me', requireAdmin, (req, res) => {
+  res.json({ authenticated: true, user: { email: req.adminUser.email } });
+});
+
 // Admin: Update order status
-app.patch('/api/admin/orders/:id/status', (req, res) => {
+app.patch('/api/admin/orders/:id/status', requireAdmin, (req, res) => {
   const { status } = req.body || {};
   const allowed = ['confirmed', 'preparing', 'out_for_delivery', 'delivered', 'cancelled'];
   if (!allowed.includes(status)) {
@@ -279,7 +342,7 @@ app.patch('/api/admin/orders/:id/status', (req, res) => {
 });
 
 // Admin: Update variant stock
-app.patch('/api/admin/variants/:id/stock', (req, res) => {
+app.patch('/api/admin/variants/:id/stock', requireAdmin, (req, res) => {
   const stockQty = Math.max(0, Number(req.body?.stock_qty));
   if (Number.isNaN(stockQty)) {
     return res.status(400).json({ error: 'Invalid stock_qty' });

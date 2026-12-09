@@ -9,6 +9,7 @@ import { CartScreen } from './components/CartScreen';
 import { OrdersScreen } from './components/OrdersScreen';
 import { ProfileScreen } from './components/ProfileScreen';
 import { AdminDashboard } from './components/AdminDashboard';
+import { AdminLogin } from './components/AdminLogin';
 import { LocationPickerModal } from './components/LocationPickerModal';
 
 export default function App() {
@@ -16,6 +17,7 @@ export default function App() {
   const [activeTab, setActiveTab] = useState('home');
   const [activeCategory, setActiveCategory] = useState('ready-to-eat');
   const [isAdminMode, setIsAdminMode] = useState(false);
+  const [isAdminAuthed, setIsAdminAuthed] = useState(false);
 
   const [products, setProducts] = useState([]);
   const [orders, setOrders] = useState([]);
@@ -48,6 +50,7 @@ export default function App() {
 
   useEffect(() => {
     loadAllData();
+    api.adminVerify().then((res) => setIsAdminAuthed(Boolean(res?.authenticated)));
   }, [loadAllData]);
 
   const handleAddToCart = ({ product, variant, addons, quantity, unitPrice }) => {
@@ -155,13 +158,25 @@ export default function App() {
             </p>
           </div>
         ) : isAdminMode ? (
-          <AdminDashboard
-            lang={lang}
-            orders={orders}
-            products={products}
-            onRefreshData={loadAllData}
-            onExitAdmin={() => setIsAdminMode(false)}
-          />
+          isAdminAuthed ? (
+            <AdminDashboard
+              lang={lang}
+              orders={orders}
+              products={products}
+              onRefreshData={loadAllData}
+              onExitAdmin={() => setIsAdminMode(false)}
+              onLogout={() => {
+                api.adminLogout();
+                setIsAdminAuthed(false);
+              }}
+            />
+          ) : (
+            <AdminLogin
+              lang={lang}
+              onSuccess={() => setIsAdminAuthed(true)}
+              onCancel={() => setIsAdminMode(false)}
+            />
+          )
         ) : (
           <>
             {activeTab === 'home' && (

@@ -9,6 +9,7 @@ import {
   XCircle,
   Save,
   ArrowLeft,
+  LogOut,
 } from 'lucide-react';
 import { T, formatBDT, formatCount } from '../i18n/translations';
 import { api } from '../api/client';
@@ -21,7 +22,7 @@ const STATUS_OPTIONS = [
   { value: 'cancelled', label_bn: 'বাতিল', label_en: 'Cancelled', icon: XCircle },
 ];
 
-export function AdminDashboard({ lang, orders, products, onRefreshData, onExitAdmin }) {
+export function AdminDashboard({ lang, orders, products, onRefreshData, onExitAdmin, onLogout }) {
   const t = T[lang];
   const [tab, setTab] = useState('orders');
   const [stockDrafts, setStockDrafts] = useState({});
@@ -39,6 +40,9 @@ export function AdminDashboard({ lang, orders, products, onRefreshData, onExitAd
       await api.updateOrderStatus(orderId, newStatus);
       await onRefreshData();
       showToast(lang === 'bn' ? 'অর্ডার স্ট্যাটাস আপডেট হয়েছে' : 'Order status updated');
+    } catch (err) {
+      if (err.status === 401 && onLogout) onLogout();
+      else showToast(err.message);
     } finally {
       setSavingId(null);
     }
@@ -51,6 +55,9 @@ export function AdminDashboard({ lang, orders, products, onRefreshData, onExitAd
       await api.updateVariantStock(variantId, qty);
       await onRefreshData();
       showToast(lang === 'bn' ? 'স্টক আপডেট হয়েছে' : 'Stock updated');
+    } catch (err) {
+      if (err.status === 401 && onLogout) onLogout();
+      else showToast(err.message);
     } finally {
       setSavingId(null);
     }
@@ -79,14 +86,24 @@ export function AdminDashboard({ lang, orders, products, onRefreshData, onExitAd
               : 'Real-time orders & stock backed by SQLite'}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={onExitAdmin}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-brand-secondary/30 text-xs sm:text-sm font-bold text-brand-dark hover:border-brand-primary"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          {t.backToShop}
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onLogout}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-red-50 border border-red-200 text-xs sm:text-sm font-bold text-red-700 hover:bg-red-100"
+          >
+            <LogOut className="w-4 h-4" />
+            {lang === 'bn' ? 'লগআউট' : 'Logout'}
+          </button>
+          <button
+            type="button"
+            onClick={onExitAdmin}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white border border-brand-secondary/30 text-xs sm:text-sm font-bold text-brand-dark hover:border-brand-primary"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            {t.backToShop}
+          </button>
+        </div>
       </div>
 
       {toast && (
