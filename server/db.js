@@ -3,7 +3,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const DB_PATH = path.join(__dirname, 'vapao.db');
+const IS_SERVERLESS = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+const DB_PATH = IS_SERVERLESS ? '/tmp/vapao.db' : path.join(__dirname, 'vapao.db');
 
 export const db = new DatabaseSync(DB_PATH);
 
