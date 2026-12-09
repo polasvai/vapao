@@ -1,0 +1,18 @@
+{
+  "name": "ভাপাও (Vapao) — Bhapa Pitha Delivery",
+  "short_name": "ভাপাও",
+  "description": "গরম রেডি ভাপা পিঠা ও রেডি-টু-কুক কিট ডেলিভারি অ্যাপ",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FFFBF5",
+  "theme_color": "#E64A19",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/logo.jpeg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}

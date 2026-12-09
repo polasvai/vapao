@@ -1,0 +1,52 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    font-family: 'Hind Siliguri', 'Plus Jakarta Sans', system-ui, sans-serif;
+    background-color: #FFFBF5;
+    color: #3E1F0D;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+/* Prevent page scroll behind native modal dialogs */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  background: rgba(62, 31, 13, 0.55);
+  backdrop-filter: blur(4px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Subtle rising steam animation for hot Bhapa Pitha */
+@keyframes steamRise {
+  0% {
+    transform: translateY(4px) scale(0.95);
+    opacity: 0.25;
+  }
+  50% {
+    transform: translateY(-6px) scale(1.06);
+    opacity: 0.7;
+  }
+  100% {
+    transform: translateY(-14px) scale(0.98);
+    opacity: 0;
+  }
+}
+
+.animate-steam {
+  animation: steamRise 2.6s ease-in-out infinite;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

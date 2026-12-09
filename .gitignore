@@ -1,0 +1,8 @@
+node_modules/
+dist/
+server/vapao.db
+server/vapao.db-shm
+server/vapao.db-wal
+*.log
+.DS_Store
+.env
